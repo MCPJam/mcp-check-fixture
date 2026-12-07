@@ -1,0 +1,24 @@
+name: MCPJam conformance
+on: pull_request
+permissions: {}
+
+jobs:
+  mcp-conformance:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Run MCPJam conformance
+        env:
+        # Save the server's token as the MCP_SERVER_TOKEN repository secret.
+          MCP_SERVER_URL: "https://stateless.mcpjam.com/mcp"
+          MCP_SERVER_TOKEN: ${{ secrets.MCP_SERVER_TOKEN }}
+        run: >-
+          npx -y @mcpjam/cli@7.1.0 conformance run --url "$MCP_SERVER_URL"
+          --suite protocol
+          --access-token "$MCP_SERVER_TOKEN"
+          --format human
