@@ -1,9 +1,9 @@
-name: MCPJam conformance
+name: MCPJam conformance (authenticated)
 on: pull_request
 permissions: {}
 
 jobs:
-  mcp-conformance:
+  mcp-conformance-authenticated:
     if: >-
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.actor != 'dependabot[bot]'
@@ -17,8 +17,9 @@ jobs:
         # Save the server's token as the MCP_SERVER_TOKEN repository secret.
           MCP_SERVER_URL: "https://stateless.mcpjam.com/mcp"
           MCP_SERVER_TOKEN: ${{ secrets.MCP_SERVER_TOKEN }}
-        run: >-
-          npx -y @mcpjam/cli@7.1.0 conformance run --url "$MCP_SERVER_URL"
-          --suite protocol
-          --access-token "$MCP_SERVER_TOKEN"
-          --format human
+        run: |-
+          if [ -z "$MCP_SERVER_TOKEN" ]; then
+            echo "::error::Couldn't run conformance. Add MCP_SERVER_TOKEN to GitHub Actions secrets."
+            exit 1
+          fi
+          npx -y @mcpjam/cli@7.1.0 conformance run --url "$MCP_SERVER_URL" --suite protocol --access-token "$MCP_SERVER_TOKEN" --format human
