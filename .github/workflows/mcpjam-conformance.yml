@@ -15,4 +15,5 @@ jobs:
         run: >-
           npx -y @mcpjam/cli@7.1.0 conformance run --url "$MCP_SERVER_URL"
           --suite protocol
+          --protocol-version "2026-07-28"
           --format human

@@ -22,4 +22,4 @@ jobs:
             echo "::error::Couldn't run conformance. Add MCP_SERVER_TOKEN to GitHub Actions secrets."
             exit 1
           fi
-          npx -y @mcpjam/cli@7.1.0 conformance run --url "$MCP_SERVER_URL" --suite protocol --access-token "$MCP_SERVER_TOKEN" --format human
+          npx -y @mcpjam/cli@7.1.0 conformance run --url "$MCP_SERVER_URL" --suite protocol --protocol-version "2026-07-28" --access-token "$MCP_SERVER_TOKEN" --format human
