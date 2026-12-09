@@ -1,0 +1,29 @@
+name: MCPJam conformance (authenticated)
+on: pull_request
+permissions: {}
+
+jobs:
+  mcp-conformance-authenticated:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check pull request access
+        if: >-
+          github.event.pull_request.head.repo.full_name != github.repository ||
+          github.actor == 'dependabot[bot]'
+        run: |
+          echo "::error::Couldn't run conformance. This workflow doesn't use MCP_SERVER_TOKEN on fork or Dependabot pull requests. Run the check from a branch in this repository."
+          exit 1
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Run MCPJam conformance
+        env:
+        # Save the server's token as the MCP_SERVER_TOKEN repository secret.
+          MCP_SERVER_URL: "https://multiaccount.mcpjam.com/mcp"
+          MCP_SERVER_TOKEN: ${{ secrets.MCP_SERVER_TOKEN }}
+        run: |-
+          if [ -z "$MCP_SERVER_TOKEN" ]; then
+            echo "::error::Couldn't run conformance. Add MCP_SERVER_TOKEN to GitHub Actions secrets."
+            exit 1
+          fi
+          npx -y @mcpjam/cli@7.1.0 conformance run --url "$MCP_SERVER_URL" --suite protocol --protocol-version "2025-11-25" --access-token "$MCP_SERVER_TOKEN" --format human
