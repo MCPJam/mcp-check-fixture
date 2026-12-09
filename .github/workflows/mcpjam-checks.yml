@@ -1,0 +1,47 @@
+name: MCPJam checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+
+jobs:
+  mcp-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # The server isn't deployed; it runs on this runner, so localhost is reachable.
+      MCP_SERVER_URL: http://localhost:3001/mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Start the MCP server
+        run: |
+          nohup npm start > server.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf "$MCP_SERVER_URL" -H 'content-type: application/json' \
+              -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}' > /dev/null; then
+              echo "Server is up"; exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::MCP server did not start"; cat server.log; exit 1
+      - name: Check the MCP server
+        run: npx -y @mcpjam/cli@latest server doctor --url "$MCP_SERVER_URL" --format json
+      - name: Run MCPJam conformance
+        run: >-
+          npx -y @mcpjam/cli@latest conformance run
+          --url "$MCP_SERVER_URL"
+          --suite protocol
+          --suite apps
+          --suite tasks
+          --format human
+      - name: Server log
+        if: always()
+        run: cat server.log
