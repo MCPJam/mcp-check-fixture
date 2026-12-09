@@ -1,0 +1,44 @@
+name: MCPJam conformance
+on: pull_request
+permissions: {}
+
+jobs:
+  mcp-conformance:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Run MCPJam conformance
+        env:
+          # Obtain credentials with:
+          #   npx -y @mcpjam/cli@7.2.0 oauth login --url https://multiaccount.mcpjam.com/mcp --format json
+          # Then save `.credentials.refreshToken` as MCP_REFRESH_TOKEN and `.credentials.clientId` as MCP_CLIENT_ID
+          # under Settings -> Secrets and variables -> Actions.
+          MCP_SERVER_URL: https://multiaccount.mcpjam.com/mcp
+          MCP_REFRESH_TOKEN: ${{ secrets.MCP_REFRESH_TOKEN }}
+          MCP_CLIENT_ID: ${{ secrets.MCP_CLIENT_ID }}
+          MCP_CLIENT_SECRET: ${{ secrets.MCP_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "$MCP_REFRESH_TOKEN" ] || [ -z "$MCP_CLIENT_ID" ]; then
+            echo "::error::Missing MCP_REFRESH_TOKEN or MCP_CLIENT_ID repository secret. Run 'npx -y @mcpjam/cli@7.2.0 oauth login --url $MCP_SERVER_URL --format json' locally and save .credentials.refreshToken and .credentials.clientId as GitHub Actions secrets."
+            exit 1
+          fi
+          extra_args=()
+          if [ -n "${MCP_CLIENT_SECRET:-}" ]; then
+            extra_args+=(--client-secret "$MCP_CLIENT_SECRET")
+          fi
+          npx -y @mcpjam/cli@7.2.0 conformance run \
+            --url "$MCP_SERVER_URL" \
+            --suite protocol \
+            --suite apps \
+            --suite tasks \
+            --refresh-token "$MCP_REFRESH_TOKEN" \
+            --client-id "$MCP_CLIENT_ID" \
+            "${extra_args[@]}" \
+            --format human
